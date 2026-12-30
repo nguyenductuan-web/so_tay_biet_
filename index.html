@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sổ Tay Biệt Dược - Tra Cứu & Ôn Tập</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* 3D Flashcard Flip */
+        .perspective {
+            perspective: 1200px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .flip-back {
+            transform: rotateY(180deg);
+        }
+        /* Subtle scrollbars */
+        .nice-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .nice-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .nice-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .nice-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Rich text editor placeholder */
+        [contenteditable="true"]:empty:before {
+            content: attr(data-placeholder);
+            color: #94a3b8;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ===================== HEADER ===================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-sky-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 20.5l-7-7a4.95 4.95 0 017-7l7 7a4.95 4.95 0 01-7 7z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 8.5l7 7"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight tracking-tight">Sổ Tay Biệt Dược</h1>
+                        <p class="text-xs text-slate-500 font-medium truncate">Tra cứu lâm sàng • Tự phân loại linh hoạt • Ôn tập chủ động</p>
+                    </div>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnAddDrug" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                        </svg>
+                        Thêm thuốc
+                    </button>
+                    <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                        </svg>
+                        Xuất JSON
+                    </button>
+                    <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                        </svg>
+                        Nhập JSON
+                        <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex gap-1 overflow-x-auto pb-2 nice-scroll" aria-label="Tabs">
+                <button data-tab="lookup" class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors bg-teal-50 text-teal-700 border border-teal-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/>
+                    </svg>
+                    Tra cứu
+                </button>
+                <button data-tab="flashcard" class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors text-slate-600 hover:bg-slate-100 border border-transparent">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" d="M7 10h10M7 14h6"/>
+                    </svg>
+                    Ôn tập (Flashcard 3D)
+                </button>
+                <button data-tab="quiz" class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors text-slate-600 hover:bg-slate-100 border border-transparent">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Trắc nghiệm (Quiz)
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- TAB 1: LOOKUP -->
+        <section id="tab-lookup" class="space-y-5">
+            <!-- Search & Dynamic Classification Filter Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <!-- Search -->
+                    <div class="md:col-span-7 relative">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/>
+                        </svg>
+                        <input id="searchInput" type="text" placeholder="Tìm biệt dược, hoạt chất, phân loại, chỉ định..." class="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                        <button id="btnClearSearch" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600" title="Xóa tìm kiếm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <!-- Dynamic Classification Dropdown -->
+                    <div class="md:col-span-4">
+                        <select id="filterCategory" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                            <option value="">Tất cả phân loại</option>
+                        </select>
+                    </div>
+                    <!-- Reset -->
+                    <div class="md:col-span-1 flex">
+                        <button id="btnResetFilters" type="button" class="w-full px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors" title="Xóa bộ lọc">
+                            Đặt lại
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Classification Chips Bar -->
+                <div id="filterCategoryChips" class="flex items-center gap-1.5 overflow-x-auto pb-1 nice-scroll"></div>
+
+                <!-- Stats -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+                    <span id="lookupCountText" class="font-medium">Hiển thị 0 thuốc</span>
+                    <span id="masteredCountText" class="font-semibold text-teal-700">Đã thuộc: 0 / 0</span>
+                </div>
+            </div>
+
+            <!-- Drug Grid -->
+            <div id="drugGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                <svg class="w-12 h-12 mx-auto text-slate-300 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                </svg>
+                <p class="text-sm font-semibold text-slate-700">Không tìm thấy thuốc phù hợp</p>
+                <p class="text-xs text-slate-500 mt-1">Hãy thử đổi từ khóa, xóa bộ lọc hoặc thêm thuốc mới.</p>
+            </div>
+        </section>
+
+        <!-- TAB 2: FLASHCARD 3D -->
+        <section id="tab-flashcard" class="hidden max-w-3xl mx-auto space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Ôn tập Flashcard 3D</h2>
+                    <p class="text-xs text-slate-500">Bấm vào thẻ để lật xem hoạt chất, liều dùng, chống chỉ định, tương tác & sơ đồ cơ chế.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="fcCounter" class="text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 px-3 py-1 rounded-full">0 / 0</span>
+                    <button id="btnFcShuffle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+                        </svg>
+                        Trộn ngẫu nhiên
+                    </button>
+                </div>
+            </div>
+
+            <div id="fcEmpty" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+                Chưa có thuốc nào để luyện tập. Hãy thêm ít nhất 1 thuốc.
+            </div>
+
+            <div id="fcStage" class="space-y-4">
+                <div id="fcCard" class="flip-card perspective cursor-pointer h-[450px] sm:h-[470px] w-full">
+                    <div class="flip-card-inner">
+                        <!-- Front -->
+                        <div class="flip-face bg-gradient-to-br from-white via-white to-teal-50 border-2 border-teal-200 rounded-3xl shadow-md p-6 sm:p-10 flex flex-col items-center justify-center text-center">
+                            <div id="fcFrontCategories" class="flex flex-wrap justify-center gap-1.5 mb-4"></div>
+                            <h3 id="fcFrontBrand" class="text-3xl sm:text-4xl font-extrabold text-slate-900"></h3>
+                            <p id="fcFrontForm" class="mt-3 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 px-4 py-1.5 rounded-full"></p>
+                            <p class="mt-8 text-xs font-semibold text-teal-600">Bấm vào thẻ để xem đáp án ↻</p>
+                        </div>
+                        <!-- Back -->
+                        <div class="flip-face flip-back bg-slate-900 text-slate-100 rounded-3xl shadow-md p-5 sm:p-6 flex flex-col overflow-hidden">
+                            <div class="flex items-start justify-between gap-2 pb-3 border-b border-white/15 shrink-0">
+                                <div class="min-w-0">
+                                    <h3 id="fcBackBrand" class="text-lg font-extrabold text-white truncate"></h3>
+                                    <p id="fcBackIngredients" class="text-xs text-teal-300 font-medium mt-0.5"></p>
+                                </div>
+                                <span id="fcBackHalfLife" class="text-[11px] font-semibold bg-white/10 border border-white/20 px-2.5 py-1 rounded-full shrink-0"></span>
+                            </div>
+                            <div id="fcBackBody" class="flex-1 overflow-y-auto nice-scroll pt-3 space-y-3 text-xs"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button id="btnFcPrev" type="button" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm">← Trước</button>
+                    <div class="flex items-center gap-2">
+                        <button id="btnFcReview" type="button" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold">Cần xem lại</button>
+                        <button id="btnFcMastered" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm">✓ Đã thuộc</button>
+                    </div>
+                    <button id="btnFcNext" type="button" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm">Tiếp →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: QUIZ -->
+        <section id="tab-quiz" class="hidden max-w-3xl mx-auto space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Trắc nghiệm (Quiz)</h2>
+                    <p class="text-xs text-slate-500">Câu hỏi tự động sinh từ chính dữ liệu thuốc của bạn.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="quizScoreBadge" class="text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 px-3 py-1 rounded-full">Điểm: 0 / 0</span>
+                    <button id="btnQuizRestart" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Làm lại</button>
+                </div>
+            </div>
+
+            <div id="quizCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <span id="quizTypeBadge" class="text-[11px] font-bold uppercase tracking-wider bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-0.5 rounded-full"></span>
+                    <span id="quizProgressText" class="text-xs font-medium text-slate-500"></span>
+                </div>
+                <h3 id="quizQuestion" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug"></h3>
+                <div id="quizOptions" class="grid grid-cols-1 gap-2.5"></div>
+                <div id="quizFeedback" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border"></div>
+                <div class="flex justify-end pt-2">
+                    <button id="btnQuizNext" type="button" class="hidden px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm">Câu tiếp theo →</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================== DETAIL MODAL ===================== -->
+    <div id="detailModal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-teal-700 via-teal-600 to-sky-600 text-white px-5 sm:px-6 py-5 flex items-start justify-between gap-4 shrink-0">
+                <div class="min-w-0">
+                    <div id="detailCategories" class="flex flex-wrap items-center gap-1.5 mb-2"></div>
+                    <h2 id="detailBrand" class="text-2xl sm:text-3xl font-extrabold leading-tight"></h2>
+                    <div class="flex flex-wrap items-center gap-2 mt-2 text-xs text-teal-100 font-medium">
+                        <span id="detailForm" class="hidden bg-white/15 border border-white/20 px-2.5 py-0.5 rounded-full"></span>
+                        <span id="detailManufacturer" class="hidden bg-white/15 border border-white/20 px-2.5 py-0.5 rounded-full"></span>
+                        <span id="detailHalfLife"></span>
+                    </div>
+                </div>
+                <button id="btnCloseDetail" type="button" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <!-- Body -->
+            <div id="detailBody" class="p-5 sm:p-6 overflow-y-auto nice-scroll space-y-5 text-sm"></div>
+            <!-- Footer -->
+            <div class="px-5 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span id="detailUpdatedAt" class="text-[11px] font-medium text-slate-500"></span>
+                <div class="flex items-center gap-2">
+                    <button id="btnDetailEdit" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold">Chỉnh sửa</button>
+                    <button id="btnDetailCloseFooter" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== ADD/EDIT FORM MODAL ===================== -->
+    <div id="formModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <h2 id="formTitle" class="text-lg font-extrabold text-slate-900">Thêm thuốc mới</h2>
+                <button id="btnCloseForm" type="button" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="drugForm" class="p-5 sm:p-6 overflow-y-auto nice-scroll space-y-5 flex-1">
+                <input id="formDrugId" type="hidden">
+
+                <!-- 1. Brand Name (Only required field) -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-800 mb-1">Tên biệt dược <span class="text-rose-500">*</span></label>
+                    <input id="formBrandName" type="text" required placeholder="VD: Augmentin 1g" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                </div>
+
+                <!-- 2. Free-text Dynamic Classification ("Phân loại") -->
+                <div class="bg-teal-50/60 border border-teal-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <label class="text-xs font-bold uppercase tracking-wider text-teal-900">Phân loại (tự nhập nội dung)</label>
+                            <p class="text-[11px] text-slate-500">Mặc định 2 ô trống. Có thể thêm bao nhiêu mục phân loại tùy ý.</p>
+                        </div>
+                        <button id="btnAddCategory" type="button" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg shrink-0">+ Thêm phân loại</button>
+                    </div>
+                    <div id="categoriesContainer" class="space-y-2"></div>
+                </div>
+
+                <!-- 3. Dynamic Ingredients ↔ Strength -->
+                <div class="bg-sky-50/60 border border-sky-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-sky-900">Thành phần (Hoạt chất ↔ Hàm lượng)</label>
+                        <button id="btnAddIngredient" type="button" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg shrink-0">+ Thêm hoạt chất</button>
+                    </div>
+                    <div id="ingredientsContainer" class="space-y-2"></div>
+                </div>
+
+                <!-- 4. Dosage Form, Manufacturer & Half Life -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Dạng bào chế</label>
+                        <input id="formDosageForm" type="text" placeholder="VD: Viên nén bao phim" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Nhà sản xuất</label>
+                        <input id="formManufacturer" type="text" placeholder="VD: GSK, Sanofi, Pfizer..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Thời gian bán thải (t1/2)</label>
+                        <input id="formHalfLife" type="text" placeholder="VD: 1.3 giờ" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30">
+                    </div>
+                </div>
+
+                <!-- 5. Dynamic Indications ↔ Dose -->
+                <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-emerald-900">Chỉ định ↔ Liều dùng</label>
+                        <button id="btnAddIndication" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shrink-0">+ Thêm chỉ định & liều dùng</button>
+                    </div>
+                    <div id="indicationsContainer" class="space-y-2"></div>
+                </div>
+
+                <!-- 6. Contraindications -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-rose-700 mb-1">Chống chỉ định</label>
+                    <textarea id="formContraindications" rows="2" placeholder="Các trường hợp chống chỉ định..." class="w-full px-3.5 py-2 bg-rose-50/40 border border-rose-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20"></textarea>
+                </div>
+
+                <!-- 7. Dynamic Precautions -->
+                <div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-amber-900">Thận trọng (đa đối tượng)</label>
+                        <button id="btnAddPrecaution" type="button" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shrink-0">+ Thêm đối tượng</button>
+                    </div>
+                    <div id="precautionsContainer" class="space-y-2"></div>
+                </div>
+
+                <!-- 8. Interactions (Rich Text Bold) -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Tương tác thuốc</label>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btnBoldSelection" type="button" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold rounded-lg" title="In đậm (Ctrl+B)">B</button>
+                            <span class="text-[11px] text-slate-400">Bôi đen hoạt chất & bấm B (Ctrl+B)</span>
+                        </div>
+                    </div>
+                    <div id="formInteractions" contenteditable="true" data-placeholder="VD: Dùng cùng Warfarin làm tăng INR..." class="min-h-[84px] px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30"></div>
+                </div>
+
+                <!-- 9. Side Effects -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Tác dụng phụ nổi bật</label>
+                    <textarea id="formSideEffects" rows="2" placeholder="Các tác dụng không mong muốn thường gặp hoặc nghiêm trọng..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30"></textarea>
+                </div>
+
+                <!-- 9b. Clinical Notes -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-sky-800 mb-1">Lưu ý sử dụng trên lâm sàng</label>
+                    <textarea id="formClinicalNotes" rows="2" placeholder="Pha truyền, bảo quản, theo dõi xét nghiệm, tư vấn bệnh nhân..." class="w-full px-3.5 py-2 bg-sky-50/40 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/20"></textarea>
+                </div>
+
+                <!-- 10. Mechanism Text + Interactive SVG Diagram Editor -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Cơ chế tác dụng (Văn bản & Sơ đồ SVG)</label>
+                    <textarea id="formMechanismText" rows="2" placeholder="Mô tả cơ chế tác dụng của thuốc..." class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30"></textarea>
+
+                    <!-- SVG Diagram Toolbar -->
+                    <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5">
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <input id="nodeLabelInput" type="text" placeholder="Tên khối hộp (VD: COX-2)" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs w-44">
+                            <select id="nodeColorInput" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                                <option value="#0d9488">Xanh ngọc</option>
+                                <option value="#0284c7">Xanh dương</option>
+                                <option value="#e11d48">Đỏ hồng</option>
+                                <option value="#d97706">Vàng hổ phách</option>
+                                <option value="#475569">Xám đá</option>
+                            </select>
+                            <button id="btnAddNode" type="button" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg">+ Thêm khối</button>
+                            <button id="btnRenameSelectedNode" type="button" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold rounded-lg">Đổi tên khối chọn</button>
+                            <button id="btnDeleteSelectedNode" type="button" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-lg">Xóa khối chọn</button>
+                            <button id="btnClearDiagram" type="button" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg">Xóa sơ đồ</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs pt-2 border-t border-slate-100">
+                            <span class="font-semibold text-slate-500">Nối mũi tên:</span>
+                            <select id="edgeFromSelect" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs max-w-[140px]"></select>
+                            <select id="edgeTypeSelect" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                                <option value="stimulate">→ Kích thích</option>
+                                <option value="inhibit">⊣ Ức chế</option>
+                                <option value="enhance">⟶ (+) Tăng cường</option>
+                                <option value="decrease">↓ Giảm</option>
+                            </select>
+                            <select id="edgeToSelect" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs max-w-[140px]"></select>
+                            <input id="edgeLabelInput" type="text" placeholder="Chú thích (tùy chọn)" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs w-36">
+                            <button id="btnAddEdge" type="button" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-lg">+ Nối</button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Mẹo: Kéo thả trực tiếp các khối hộp trong khung dưới để sắp xếp vị trí. Bấm vào khối để chọn đổi tên/màu hoặc xóa.</p>
+                        <div class="border border-slate-200 rounded-xl bg-slate-50 overflow-hidden">
+                            <svg id="editorSvg" viewBox="0 0 700 260" class="w-full h-[220px] select-none touch-none"></svg>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="px-5 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button id="btnCancelForm" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold">Hủy</button>
+                <button id="btnSaveForm" type="submit" form="drugForm" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm">Lưu thuốc</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== TOAST ===================== -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+    <!-- ===================== SCRIPT ===================== -->
+    <script>
+        (function () {
+            'use strict';
+
+            var STORAGE_KEY = 'so_tay_biet_duoc_v7';
+            var LEGACY_KEYS = ['so_tay_biet_duoc_v6', 'so_tay_biet_duoc_v5'];
+            var PROGRESS_KEY = 'so_tay_biet_duoc_progress_v7';
+            var LEGACY_PROGRESS_KEYS = ['so_tay_biet_duoc_progress_v6', 'so_tay_biet_duoc_progress_v5'];
+
+            var PRECAUTION_TARGETS = [
+                'Phụ nữ có thai',
+                'Phụ nữ cho con bú',
+                'Suy gan',
+                'Suy thận',
+                'Khác'
+            ];
+
+            var SAMPLE_DRUGS = [
+                {
+                    id: 'drug_augmentin_1g',
+                    brandName: 'Augmentin 1g',
+                    categories: ['Kháng sinh', 'Beta-lactam', 'Penicillin phối hợp'],
+                    ingredients: [
+                        { name: 'Amoxicillin', strength: '875 mg' },
+                        { name: 'Acid clavulanic', strength: '125 mg' }
+                    ],
+                    dosageForm: 'Viên nén bao phim',
+                    manufacturer: 'GlaxoSmithKline (GSK)',
+                    indications: [
+                        { indication: 'Nhiễm khuẩn hô hấp trên & dưới (viêm xoang, viêm phổi)', dose: '1 viên x 2 lần/ngày (uống đầu bữa ăn)' },
+                        { indication: 'Nhiễm khuẩn da & mô mềm', dose: '1 viên x 2 lần/ngày trong 7–10 ngày' }
+                    ],
+                    contraindications: 'Dị ứng với nhóm Beta-lactam (Penicillin/Cephalosporin); tiền sử vàng da hoặc rối loạn chức năng gan do dùng Amoxicillin/Acid clavulanic.',
+                    precautions: [
+                        { target: 'Suy thận', customTarget: '', note: 'Chỉnh liều khi eGFR < 30 mL/phút (không khuyến cáo viên 875/125 mg).' },
+                        { target: 'Phụ nữ có thai', customTarget: '', note: 'Có thể dùng khi thực sự cần thiết theo chỉ định bác sĩ.' }
+                    ],
+                    interactions: 'Dùng cùng <b>Allopurinol</b> tăng nguy cơ phát ban da. Có thể kéo dài thời gian prothrombin khi phối hợp <b>Warfarin</b>.',
+                    sideEffects: 'Tiêu chảy, buồn nôn, phát ban dị ứng, tăng nhẹ men gan.',
+                    clinicalNotes: 'Uống ngay đầu bữa ăn để tăng hấp thu acid clavulanic và giảm kích ứng dạ dày. Theo dõi phản ứng quá mẫn và tiêu chảy kéo dài (nguy cơ nhiễm C. difficile).',
+                    halfLife: '1 – 1.3 giờ',
+                    updatedAt: '29/12/2026 21:00',
+                    mechanismText: 'Amoxicillin gắn vào PBP ức chế tổng hợp vách tế bào vi khuẩn. Acid clavulanic ức chế men Beta-lactamase giúp bảo vệ Amoxicillin không bị phân hủy.',
+                    mechanismDiagram: {
+                        nodes: [
+                            { id: 'n1', label: 'Acid clavulanic', x: 120, y: 65, color: '#0284c7' },
+                            { id: 'n2', label: 'Beta-lactamase', x: 360, y: 65, color: '#e11d48' },
+                            { id: 'n3', label: 'Amoxicillin', x: 120, y: 185, color: '#0d9488' },
+                            { id: 'n4', label: 'Vách vi khuẩn (PBP)', x: 360, y: 185, color: '#475569' }
+                        ],
+                        edges: [
+                            { id: 'e1', from: 'n1', to: 'n2', type: 'inhibit', label: 'Ức chế men' },
+                            { id: 'e2', from: 'n1', to: 'n3', type: 'enhance', label: 'Bảo vệ' },
+                            { id: 'e3', from: 'n3', to: 'n4', type: 'inhibit', label: 'Ngăn tổng hợp' }
+                        ]
+                    }
+                },
+                {
+                    id: 'drug_panadol_extra',
+                    brandName: 'Panadol Extra',
+                    categories: ['Giảm đau – Hạ sốt', 'Không opioid', 'OTC'],
+                    ingredients: [
+                        { name: 'Paracetamol', strength: '500 mg' },
+                        { name: 'Cafein', strength: '65 mg' }
+                    ],
+                    dosageForm: 'Viên nén',
+                    manufacturer: 'Haleon (Sanofi / GSK)',
+                    indications: [
+                        { indication: 'Giảm đau nhẹ đến vừa (đau đầu, đau răng, đau cơ)', dose: '1–2 viên mỗi 4–6 giờ khi cần (tối đa 8 viên/24 giờ)' },
+                        { indication: 'Hạ sốt', dose: '1–2 viên mỗi 4–6 giờ, không quá 4 g Paracetamol/ngày' }
+                    ],
+                    contraindications: 'Quá mẫn với Paracetamol hoặc Cafein; suy gan nặng.',
+                    precautions: [
+                        { target: 'Suy gan', customTarget: '', note: 'Giảm tổng liều tối đa hoặc tránh dùng nếu viêm gan tiến triển.' },
+                        { target: 'Phụ nữ cho con bú', customTarget: '', note: 'Cafein có thể làm trẻ khó ngủ nếu mẹ dùng liều cao kéo dài.' }
+                    ],
+                    interactions: 'Dùng kéo dài với <b>Warfarin</b> làm tăng nguy cơ chảy máu. Kết hợp <b>Rượu/Ethanol</b> hoặc <b>Isoniazid</b> tăng độc tính trên gan.',
+                    sideEffects: 'Ít gặp ở liều điều trị; có thể mất ngủ, hồi hộp do Cafein; quá liều gây hoại tử tế bào gan.',
+                    clinicalNotes: 'Cộng dồn tổng liều Paracetamol từ mọi chế phẩm dùng kèm để không vượt 4 g/ngày (người lớn). Hạn chế uống thêm cà phê, trà đặc khi đang dùng thuốc.',
+                    halfLife: '1 – 4 giờ',
+                    updatedAt: '29/12/2026 21:00',
+                    mechanismText: 'Paracetamol ức chế tổng hợp prostaglandin tại thần kinh trung ương giúp giảm đau, hạ sốt. Cafein tăng hấp thu và tăng tác dụng giảm đau của Paracetamol.',
+                    mechanismDiagram: {
+                        nodes: [
+                            { id: 'n1', label: 'Paracetamol', x: 130, y: 90, color: '#0d9488' },
+                            { id: 'n2', label: 'COX trung ương', x: 390, y: 90, color: '#d97706' },
+                            { id: 'n3', label: 'Cafein', x: 130, y: 190, color: '#0284c7' }
+                        ],
+                        edges: [
+                            { id: 'e1', from: 'n1', to: 'n2', type: 'inhibit', label: 'Giảm Prostaglandin' },
+                            { id: 'e2', from: 'n3', to: 'n1', type: 'enhance', label: 'Tăng tác dụng' }
+                        ]
+                    }
+                },
+                {
+                    id: 'drug_nexium_40',
+                    brandName: 'Nexium mups 40mg',
+                    categories: ['Tiêu hóa', 'Ức chế bơm proton (PPI)'],
+                    ingredients: [
+                        { name: 'Esomeprazole', strength: '40 mg' }
+                    ],
+                    dosageForm: 'Viên nén kháng dịch vị (MUPS)',
+                    manufacturer: 'AstraZeneca',
+                    indications: [
+                        { indication: 'Trào ngược dạ dày – thực quản (GERD) có viêm trợt', dose: '40 mg x 1 lần/ngày trong 4–8 tuần (trước ăn 30 phút)' },
+                        { indication: 'Loét dạ dày – tá tràng', dose: '20–40 mg x 1 lần/ngày' }
+                    ],
+                    contraindications: 'Quá mẫn với Esomeprazole hoặc dẫn chất benzimidazole; không dùng chung với Nelfinavir.',
+                    precautions: [
+                        { target: 'Suy gan', customTarget: '', note: 'Tối đa 20 mg/ngày ở bệnh nhân suy gan nặng.' },
+                        { target: 'Khác', customTarget: 'Người cao tuổi', note: 'Dùng kéo dài tăng nguy cơ loãng xương và hạ magie máu.' }
+                    ],
+                    interactions: 'Giảm hoạt tính chống kết tập tiểu cầu của <b>Clopidogrel</b> (ức chế CYP2C19). Giảm hấp thu <b>Ketoconazole</b>, <b>Atazanavir</b>.',
+                    sideEffects: 'Đau đầu, đau bụng, tiêu chảy, đầy hơi; dùng lâu dài có thể thiếu vitamin B12, hạ magie.',
+                    clinicalNotes: 'Nuốt nguyên viên với nước, không nhai hoặc nghiền nát. Nếu bệnh nhân khó nuốt, có thể phân tán viên trong nửa ly nước không ga và uống trong vòng 30 phút.',
+                    halfLife: '1 – 1.5 giờ',
+                    updatedAt: '29/12/2026 21:00',
+                    mechanismText: 'Ức chế không hồi phục bơm proton H+/K+-ATPase tại tế bào thành dạ dày, làm giảm tiết acid dạ dày cả cơ bản lẫn kích thích.',
+                    mechanismDiagram: {
+                        nodes: [
+                            { id: 'n1', label: 'Esomeprazole', x: 140, y: 120, color: '#0d9488' },
+                            { id: 'n2', label: 'Bơm H+/K+-ATPase', x: 380, y: 120, color: '#e11d48' },
+                            { id: 'n3', label: 'Tiết acid HCl', x: 590, y: 120, color: '#475569' }
+                        ],
+                        edges: [
+                            { id: 'e1', from: 'n1', to: 'n2', type: 'inhibit', label: 'Khóa vĩnh viễn' },
+                            { id: 'e2', from: 'n2', to: 'n3', type: 'decrease', label: 'Giảm mạnh' }
+                        ]
+                    }
+                },
+                {
+                    id: 'drug_glucophage_850',
+                    brandName: 'Glucophage 850mg',
+                    categories: ['Đái tháo đường', 'Biguanid'],
+                    ingredients: [
+                        { name: 'Metformin hydroclorid', strength: '850 mg' }
+                    ],
+                    dosageForm: 'Viên nén bao phim',
+                    manufacturer: 'Merck Santé',
+                    indications: [
+                        { indication: 'Đái tháo đường típ 2 ở người lớn', dose: 'Khởi đầu 850 mg x 1 lần/ngày trong hoặc ngay sau bữa ăn; chỉnh liều tối đa 2.55 g/ngày' }
+                    ],
+                    contraindications: 'Nhiễm toan chuyển hóa cấp/mạn; suy thận nặng (eGFR < 30 mL/phút); suy gan, ngộ độc rượu cấp.',
+                    precautions: [
+                        { target: 'Suy thận', customTarget: '', note: 'Đánh giá eGFR định kỳ; ngừng tạm thời trước khi chụp cản quang có iod.' },
+                        { target: 'Phụ nữ có thai', customTarget: '', note: 'Insulin thường được ưu tiên hơn trong kiểm soát đường huyết thai kỳ.' }
+                    ],
+                    interactions: 'Thuốc <b>cản quang chứa iod</b> làm tăng nguy cơ nhiễm toan lactic. Dùng cùng <b>Cimetidine</b> hoặc <b>Ranolazine</b> làm tăng nồng độ Metformin.',
+                    sideEffects: 'Buồn nôn, tiêu chảy, vị kim loại (giảm khi uống sau ăn); hiếm gặp nhiễm toan lactic.',
+                    clinicalNotes: 'Uống trong hoặc ngay sau bữa ăn để giảm tác dụng phụ tiêu hóa. Kiểm tra chức năng thận (eGFR) ít nhất hàng năm và theo dõi Vitamin B12 nếu dùng dài ngày.',
+                    halfLife: '6.2 giờ',
+                    updatedAt: '29/12/2026 21:00',
+                    mechanismText: 'Giảm tân tạo đường tại gan, tăng nhạy cảm insulin ở mô ngoại vi và giảm nhẹ hấp thu glucose ở ruột mà không gây hạ đường huyết đơn độc.',
+                    mechanismDiagram: {
+                        nodes: [
+                            { id: 'n1', label: 'Metformin', x: 130, y: 125, color: '#0d9488' },
+                            { id: 'n2', label: 'Tân tạo đường (Gan)', x: 390, y: 65, color: '#e11d48' },
+                            { id: 'n3', label: 'Nhạy cảm Insulin', x: 390, y: 185, color: '#0284c7' }
+                        ],
+                        edges: [
+                            { id: 'e1', from: 'n1', to: 'n2', type: 'decrease', label: 'Giảm' },
+                            { id: 'e2', from: 'n1', to: 'n3', type: 'stimulate', label: 'Tăng' }
+                        ]
+                    }
+                },
+                {
+                    id: 'drug_lipitor_20',
+                    brandName: 'Lipitor 20mg',
+                    categories: ['Tim mạch', 'Statin', 'Rối loạn lipid máu'],
+                    ingredients: [
+                        { name: 'Atorvastatin', strength: '20 mg' }
+                    ],
+                    dosageForm: 'Viên nén bao phim',
+                    manufacturer: 'Pfizer',
+                    indications: [
+                        { indication: 'Tăng cholesterol máu / Rối loạn lipid máu', dose: '10–20 mg x 1 lần/ngày (tối đa 80 mg/ngày)' },
+                        { indication: 'Dự phòng biến cố tim mạch', dose: '20–80 mg x 1 lần/ngày tùy nguy cơ' }
+                    ],
+                    contraindications: 'Bệnh gan tiến triển hoặc tăng transaminase kéo dài không rõ nguyên nhân; phụ nữ có thai hoặc cho con bú.',
+                    precautions: [
+                        { target: 'Phụ nữ có thai', customTarget: '', note: 'Chống chỉ định do nguy cơ ảnh hưởng tổng hợp cholesterol ở thai nhi.' },
+                        { target: 'Suy gan', customTarget: '', note: 'Theo dõi men gan ALT/AST trước và trong khi điều trị.' }
+                    ],
+                    interactions: 'Chất ức chế mạnh CYP3A4 như <b>Clarithromycin</b>, <b>Itraconazole</b> làm tăng nguy cơ tiêu cơ vân. Hạn chế <b>nước ép bưởi chùm</b>.',
+                    sideEffects: 'Đau cơ, tăng men gan, rối loạn tiêu hóa; hiếm gặp tiêu cơ vân.',
+                    clinicalNotes: 'Có thể uống vào bất kỳ thời điểm nào trong ngày, không phụ thuộc bữa ăn. Dặn bệnh nhân báo ngay nếu có đau cơ, yếu cơ bất thường hoặc nước tiểu sẫm màu.',
+                    halfLife: '14 giờ',
+                    updatedAt: '29/12/2026 21:00',
+                    mechanismText: 'Ức chế cạnh tranh enzym HMG-CoA reductase tại gan, làm giảm tổng hợp cholesterol và tăng biểu hiện thụ thể LDL trên bề mặt tế bào gan.',
+                    mechanismDiagram: {
+                        nodes: [
+                            { id: 'n1', label: 'Atorvastatin', x: 120, y: 120, color: '#0d9488' },
+                            { id: 'n2', label: 'HMG-CoA reductase', x: 350, y: 120, color: '#e11d48' },
+                            { id: 'n3', label: 'LDL máu', x: 580, y: 120, color: '#0284c7' }
+                        ],
+                        edges: [
+                            { id: 'e1', from: 'n1', to: 'n2', type: 'inhibit', label: 'Ức chế' },
+                            { id: 'e2', from: 'n2', to: 'n3', type: 'decrease', label: 'Giảm LDL' }
+                        ]
+                    }
+                }
+            ];
+
+            // =====================================================
+            // STATE
+            // =====================================================
+            var drugs = [];
+            var progress = {}; // { [drugId]: 'mastered' | 'review' }
+            var filterCategory = '';
+            var currentDetailId = null;
+
+            // Diagram editor state
+            var formDiagram = { nodes: [], edges: [] };
+            var selectedNodeId = null;
+            var dragNodeId = null;
+            var dragOffsetX = 0;
+            var dragOffsetY = 0;
+
+            // Flashcard state
+            var fcDeck = [];
+            var fcIndex = 0;
+
+            // Quiz state
+            var quizQuestions = [];
+            var quizIndex = 0;
+            var quizScore = 0;
+            var quizAnswered = false;
+
+            // =====================================================
+            // HELPERS
+            // =====================================================
+            function escapeHtml(str) {
+                return String(str == null ? '' : str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function sanitizeRichHtml(raw) {
+                var div = document.createElement('div');
+                div.innerHTML = raw || '';
+                var allowed = { B: true, STRONG: true, BR: true };
+                function clean(node) {
+                    var children = Array.prototype.slice.call(node.childNodes);
+                    children.forEach(function (child) {
+                        if (child.nodeType === 1) {
+                            if (!allowed[child.tagName]) {
+                                var text = document.createTextNode(child.textContent || '');
+                                node.replaceChild(text, child);
+                            } else {
+                                while (child.attributes && child.attributes.length > 0) {
+                                    child.removeAttribute(child.attributes[0].name);
+                                }
+                                clean(child);
+                            }
+                        }
+                    });
+                }
+                clean(div);
+                return div.innerHTML;
+            }
+
+            function getFormattedNowVN() {
+                var d = new Date();
+                function pad(n) { return String(n).padStart(2, '0'); }
+                return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' +
+                    pad(d.getHours()) + ':' + pad(d.getMinutes());
+            }
+
+            function normalizeDrug(raw) {
+                var d = raw || {};
+                var categories = [];
+                if (Array.isArray(d.categories)) {
+                    categories = d.categories.map(function (c) { return String(c || '').trim(); }).filter(Boolean);
+                } else {
+                    if (d.group) categories.push(String(d.group).trim());
+                    if (d.subGroup) categories.push(String(d.subGroup).trim());
+                    if (Array.isArray(d.tags)) {
+                        d.tags.forEach(function (t) {
+                            var s = String(t || '').trim();
+                            if (s && categories.indexOf(s) === -1) categories.push(s);
+                        });
+                    }
+                }
+                var uniqueCats = [];
+                categories.forEach(function (c) {
+                    if (c && uniqueCats.indexOf(c) === -1) uniqueCats.push(c);
+                });
+
+                var ingredients = Array.isArray(d.ingredients) ? d.ingredients : [];
+                var indications = Array.isArray(d.indications) ? d.indications : [];
+                var precautions = Array.isArray(d.precautions) ? d.precautions : [];
+                var diagram = (d.mechanismDiagram && Array.isArray(d.mechanismDiagram.nodes))
+                    ? d.mechanismDiagram
+                    : { nodes: [], edges: [] };
+
+                return {
+                    id: d.id || ('drug_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+                    brandName: String(d.brandName || '').trim(),
+                    categories: uniqueCats,
+                    ingredients: ingredients,
+                    dosageForm: String(d.dosageForm || '').trim(),
+                    manufacturer: String(d.manufacturer || '').trim(),
+                    indications: indications,
+                    contraindications: String(d.contraindications || '').trim(),
+                    precautions: precautions,
+                    interactions: String(d.interactions || '').trim(),
+                    sideEffects: String(d.sideEffects || '').trim(),
+                    clinicalNotes: String(d.clinicalNotes || '').trim(),
+                    halfLife: String(d.halfLife || '').trim(),
+                    updatedAt: String(d.updatedAt || '').trim(),
+                    mechanismText: String(d.mechanismText || '').trim(),
+                    mechanismDiagram: diagram
+                };
+            }
+
+            function showToast(msg) {
+                var el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.remove('hidden');
+                clearTimeout(showToast._timer);
+                showToast._timer = setTimeout(function () {
+                    el.classList.add('hidden');
+                }, 2400);
+            }
+
+            function loadData() {
+                try {
+                    var saved = localStorage.getItem(STORAGE_KEY);
+                    if (!saved) {
+                        for (var i = 0; i < LEGACY_KEYS.length; i++) {
+                            var leg = localStorage.getItem(LEGACY_KEYS[i]);
+                            if (leg) { saved = leg; break; }
+                        }
+                    }
+                    if (saved) {
+                        var parsed = JSON.parse(saved);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            drugs = parsed.map(normalizeDrug);
+                        } else {
+                            drugs = JSON.parse(JSON.stringify(SAMPLE_DRUGS));
+                        }
+                    } else {
+                        drugs = JSON.parse(JSON.stringify(SAMPLE_DRUGS));
+                    }
+                } catch (e) {
+                    drugs = JSON.parse(JSON.stringify(SAMPLE_DRUGS));
+                }
+
+                try {
+                    var p = localStorage.getItem(PROGRESS_KEY);
+                    if (!p) {
+                        for (var j = 0; j < LEGACY_PROGRESS_KEYS.length; j++) {
+                            var lp = localStorage.getItem(LEGACY_PROGRESS_KEYS[j]);
+                            if (lp) { p = lp; break; }
+                        }
+                    }
+                    progress = p ? (JSON.parse(p) || {}) : {};
+                } catch (e2) {
+                    progress = {};
+                }
+            }
+
+            function saveData() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(drugs));
+                    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+                } catch (e) {
+                    // Ignore storage errors in sandboxed iframes
+                }
+            }
+
+            function formatIngredientsLine(drug) {
+                var list = Array.isArray(drug.ingredients) ? drug.ingredients : [];
+                if (!list.length) return 'Chưa cập nhật hoạt chất';
+                return list.map(function (i) {
+                    return (i.name || '') + (i.strength ? ' ' + i.strength : '');
+                }).filter(Boolean).join(' + ');
+            }
+
+            function getAllCategories() {
+                var map = {};
+                drugs.forEach(function (d) {
+                    (d.categories || []).forEach(function (c) {
+                        var t = String(c || '').trim();
+                        if (t) map[t] = true;
+                    });
+                });
+                return Object.keys(map).sort(function (a, b) {
+                    return a.localeCompare(b, 'vi');
+                });
+            }
+
+            // =====================================================
+            // SVG DIAGRAM RENDERER
+            // =====================================================
+            function renderSvgDiagram(svgEl, diagram, interactive) {
+                var nodes = (diagram && Array.isArray(diagram.nodes)) ? diagram.nodes : [];
+                var edges = (diagram && Array.isArray(diagram.edges)) ? diagram.edges : [];
+                var nodeMap = {};
+                nodes.forEach(function (n) { nodeMap[n.id] = n; });
+
+                var defs = '<defs>' +
+                    '<marker id="arrow-stim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/></marker>' +
+                    '<marker id="arrow-enh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/></marker>' +
+                    '<marker id="arrow-dec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>' +
+                    '<marker id="bar-inh" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><line x1="5" y1="0" x2="5" y2="10" stroke="#e11d48" stroke-width="2.5"/></marker>' +
+                    '</defs>';
+
+                var edgesSvg = edges.map(function (e) {
+                    var a = nodeMap[e.from];
+                    var b = nodeMap[e.to];
+                    if (!a || !b) return '';
+                    var dx = b.x - a.x;
+                    var dy = b.y - a.y;
+                    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+                    var ux = dx / len;
+                    var uy = dy / len;
+                    var x1 = a.x + ux * 68;
+                    var y1 = a.y + uy * 24;
+                    var x2 = b.x - ux * 68;
+                    var y2 = b.y - uy * 24;
+                    var color = '#0d9488';
+                    var marker = 'url(#arrow-stim)';
+                    var dash = '';
+                    if (e.type === 'inhibit') { color = '#e11d48'; marker = 'url(#bar-inh)'; }
+                    else if (e.type === 'enhance') { color = '#0284c7'; marker = 'url(#arrow-enh)'; dash = 'stroke-dasharray="5,3"'; }
+                    else if (e.type === 'decrease') { color = '#d97706'; marker = 'url(#arrow-dec)'; }
+                    var mx = (x1 + x2) / 2;
+                    var my = (y1 + y2) / 2;
+                    var symbol = e.type === 'inhibit' ? '⊣ ' : (e.type === 'enhance' ? '(+) ' : (e.type === 'decrease' ? '↓ ' : '→ '));
+                    var labelText = e.label ? (symbol + e.label) : '';
+                    return '<g>' +
+                        '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + color + '" stroke-width="2.2" ' + dash + ' marker-end="' + marker + '"/>' +
+                        (labelText
+                            ? '<rect x="' + (mx - 44).toFixed(1) + '" y="' + (my - 11).toFixed(1) + '" width="88" height="18" rx="6" fill="white" stroke="' + color + '" stroke-width="1"/>' +
+                              '<text x="' + mx.toFixed(1) + '" y="' + (my + 2).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="' + color + '">' + escapeHtml(labelText) + '</text>'
+                            : '') +
+                        '</g>';
+                }).join('');
+
+                var nodesSvg = nodes.map(function (n) {
+                    var isSel = interactive && n.id === selectedNodeId;
+                    var fill = n.color || '#0d9488';
+                    return '<g class="svg-node" data-node-id="' + escapeHtml(n.id) + '" style="cursor:' + (interactive ? 'grab' : 'default') + '">' +
+                        '<rect x="' + (n.x - 66) + '" y="' + (n.y - 22) + '" width="132" height="44" rx="10" fill="' + escapeHtml(fill) + '" stroke="' + (isSel ? '#0f172a' : '#ffffff') + '" stroke-width="' + (isSel ? '3' : '2') + '"/>' +
+                        '<text x="' + n.x + '" y="' + (n.y + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">' + escapeHtml(n.label) + '</text>' +
+                        '</g>';
+                }).join('');
+
+                if (!nodes.length) {
+                    svgEl.innerHTML = '<text x="350" y="130" text-anchor="middle" font-size="13" fill="#94a3b8">Chưa có khối sơ đồ nào. Nhấn "+ Thêm khối" để bắt đầu.</text>';
+                    return;
+                }
+                svgEl.innerHTML = defs + edgesSvg + nodesSvg;
+            }
+
+            // =====================================================
+            // TABS
+            // =====================================================
+            function switchTab(tab) {
+                ['lookup', 'flashcard', 'quiz'].forEach(function (t) {
+                    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+                });
+                document.querySelectorAll('.tab-btn').forEach(function (btn) {
+                    var isActive = btn.getAttribute('data-tab') === tab;
+                    btn.className = 'tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors border ' +
+                        (isActive
+                            ? 'bg-teal-50 text-teal-700 border-teal-200'
+                            : 'text-slate-600 hover:bg-slate-100 border-transparent');
+                });
+                if (tab === 'flashcard') initFlashcards();
+                if (tab === 'quiz') initQuiz();
+            }
+
+            // =====================================================
+            // LOOKUP TAB
+            // =====================================================
+            function renderFilterControls() {
+                var cats = getAllCategories();
+                var sel = document.getElementById('filterCategory');
+                if (filterCategory && cats.indexOf(filterCategory) === -1) {
+                    filterCategory = '';
+                }
+                sel.innerHTML = '<option value="">Tất cả phân loại</option>' +
+                    cats.map(function (c) {
+                        return '<option value="' + escapeHtml(c) + '"' + (c === filterCategory ? ' selected' : '') + '>' + escapeHtml(c) + '</option>';
+                    }).join('');
+
+                var bar = document.getElementById('filterCategoryChips');
+                if (!cats.length) {
+                    bar.innerHTML = '';
+                    return;
+                }
+                var html = '<span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1 shrink-0">Lọc nhanh:</span>';
+                html += cats.map(function (c) {
+                    var active = c === filterCategory;
+                    return '<button type="button" data-filter-cat="' + escapeHtml(c) + '" class="cat-chip-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap transition-colors ' +
+                        (active
+                            ? 'bg-teal-600 text-white border-teal-600'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-teal-50 hover:text-teal-700') +
+                        '">' + escapeHtml(c) + '</button>';
+                }).join('');
+                bar.innerHTML = html;
+
+                bar.querySelectorAll('.cat-chip-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var c = btn.getAttribute('data-filter-cat');
+                        filterCategory = (filterCategory === c) ? '' : c;
+                        renderFilterControls();
+                        renderDrugGrid();
+                    });
+                });
+            }
+
+            function renderDrugGrid() {
+                var q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+                document.getElementById('btnClearSearch').classList.toggle('hidden', !q);
+
+                var filtered = drugs.filter(function (d) {
+                    if (filterCategory && (!Array.isArray(d.categories) || d.categories.indexOf(filterCategory) === -1)) {
+                        return false;
+                    }
+                    if (!q) return true;
+                    var indText = (d.indications || []).map(function (i) { return (i.indication || '') + ' ' + (i.dose || ''); }).join(' ');
+                    var hay = [
+                        d.brandName,
+                        d.dosageForm,
+                        d.manufacturer,
+                        (d.categories || []).join(' '),
+                        formatIngredientsLine(d),
+                        indText
+                    ].join(' ').toLowerCase();
+                    return hay.indexOf(q) !== -1;
+                });
+
+                document.getElementById('lookupCountText').textContent = 'Hiển thị ' + filtered.length + ' / ' + drugs.length + ' thuốc';
+                var masteredCount = drugs.filter(function (d) { return progress[d.id] === 'mastered'; }).length;
+                document.getElementById('masteredCountText').textContent = 'Đã thuộc: ' + masteredCount + ' / ' + drugs.length;
+
+                var grid = document.getElementById('drugGrid');
+                var empty = document.getElementById('emptyState');
+
+                if (!filtered.length) {
+                    grid.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+
+                grid.innerHTML = filtered.map(function (d) {
+                    var statusBadge = '';
+                    if (progress[d.id] === 'mastered') {
+                        statusBadge = '<span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">✓ Đã thuộc</span>';
+                    } else if (progress[d.id] === 'review') {
+                        statusBadge = '<span class="text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">Xem lại</span>';
+                    }
+                    var catHtml = (d.categories || []).map(function (c) {
+                        return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">' + escapeHtml(c) + '</span>';
+                    }).join('');
+                    var ingHtml = (d.ingredients || []).map(function (i) {
+                        return '<span class="inline-flex items-center gap-1 text-[11px] font-medium bg-sky-50 text-sky-800 border border-sky-200 px-2 py-0.5 rounded-lg">' +
+                            '<span class="font-semibold">' + escapeHtml(i.name || '—') + '</span>' +
+                            (i.strength ? '<span class="bg-white text-sky-700 px-1 rounded font-bold">' + escapeHtml(i.strength) + '</span>' : '') +
+                            '</span>';
+                    }).join('');
+                    var firstInd = (d.indications && d.indications.length > 0) ? d.indications[0] : null;
+                    var hasDiagram = d.mechanismDiagram && d.mechanismDiagram.nodes && d.mechanismDiagram.nodes.length > 0;
+
+                    return '<article data-open-id="' + escapeHtml(d.id) + '" class="drug-card group bg-white rounded-2xl border border-slate-200 p-4 hover:border-teal-400 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3">' +
+                        '<div>' +
+                            '<div class="flex items-start justify-between gap-2 mb-2">' +
+                                '<div class="flex flex-wrap items-center gap-1.5">' +
+                                    catHtml +
+                                    (hasDiagram ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Sơ đồ</span>' : '') +
+                                    statusBadge +
+                                '</div>' +
+                                '<div class="flex items-center gap-1 shrink-0">' +
+                                    '<button type="button" data-edit-id="' + escapeHtml(d.id) + '" class="card-edit-btn p-1.5 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg" title="Sửa">' +
+                                        '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>' +
+                                    '</button>' +
+                                    '<button type="button" data-delete-id="' + escapeHtml(d.id) + '" class="card-delete-btn p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg" title="Xóa">' +
+                                        '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7h6m-7 0V5a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>' +
+                                    '</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<h3 class="text-lg font-extrabold text-slate-900 group-hover:text-teal-700 transition-colors">' + escapeHtml(d.brandName) + '</h3>' +
+                            (ingHtml ? '<div class="mt-2 flex flex-wrap gap-1.5">' + ingHtml + '</div>' : '') +
+                            (firstInd
+                                ? '<div class="mt-3 bg-slate-50 border border-slate-100 rounded-xl p-2.5 text-xs">' +
+                                    '<p class="font-semibold text-slate-700 truncate">• ' + escapeHtml(firstInd.indication) + '</p>' +
+                                    '<p class="text-slate-500 truncate mt-0.5">' + escapeHtml(firstInd.dose) + '</p>' +
+                                  '</div>'
+                                : '') +
+                        '</div>' +
+                        '<div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">' +
+                            '<div class="min-w-0 flex flex-wrap items-center gap-1.5">' +
+                                '<span class="bg-slate-100 text-slate-700 font-medium px-2.5 py-0.5 rounded-lg truncate max-w-[160px]">' + escapeHtml(d.dosageForm || 'Chưa cập nhật') + '</span>' +
+                                (d.manufacturer ? '<span class="text-[11px] font-medium text-slate-500 truncate max-w-[130px]" title="Nhà sản xuất">• ' + escapeHtml(d.manufacturer) + '</span>' : '') +
+                            '</div>' +
+                            '<span class="font-semibold text-teal-600 shrink-0">Chi tiết →</span>' +
+                        '</div>' +
+                        (d.updatedAt ? '<div class="text-[10px] text-slate-400 text-right -mt-1">Cập nhật: ' + escapeHtml(d.updatedAt) + '</div>' : '') +
+                    '</article>';
+                }).join('');
+
+                grid.querySelectorAll('.drug-card').forEach(function (card) {
+                    card.addEventListener('click', function () {
+                        openDetailModal(card.getAttribute('data-open-id'));
+                    });
+                });
+                grid.querySelectorAll('.card-edit-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        openFormModal(btn.getAttribute('data-edit-id'));
+                    });
+                });
+                grid.querySelectorAll('.card-delete-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        var id = btn.getAttribute('data-delete-id');
+                        drugs = drugs.filter(function (x) { return x.id !== id; });
+                        delete progress[id];
+                        saveData();
+                        renderFilterControls();
+                        renderDrugGrid();
+                        showToast('Đã xóa thuốc.');
+                    });
+                });
+            }
+
+            // =====================================================
+            // DETAIL MODAL
+            // =====================================================
+            function openDetailModal(id) {
+                var d = drugs.find(function (x) { return x.id === id; });
+                if (!d) return;
+                currentDetailId = id;
+
+                document.getElementById('detailCategories').innerHTML = (d.categories || []).map(function (c) {
+                    return '<span class="text-[11px] font-bold bg-white/20 border border-white/25 px-2.5 py-0.5 rounded-full">' + escapeHtml(c) + '</span>';
+                }).join('');
+
+                document.getElementById('detailBrand').textContent = d.brandName;
+                var formEl = document.getElementById('detailForm');
+                if (d.dosageForm) { formEl.textContent = d.dosageForm; formEl.classList.remove('hidden'); }
+                else { formEl.classList.add('hidden'); }
+                var mfrEl = document.getElementById('detailManufacturer');
+                if (d.manufacturer) { mfrEl.textContent = 'NSX: ' + d.manufacturer; mfrEl.classList.remove('hidden'); }
+                else { mfrEl.classList.add('hidden'); }
+                document.getElementById('detailHalfLife').textContent = d.halfLife ? ('Thời gian bán thải (t1/2): ' + d.halfLife) : '';
+                document.getElementById('detailUpdatedAt').textContent = d.updatedAt ? ('Cập nhật gần nhất: ' + d.updatedAt) : '';
+
+                var parts = [];
+                if (d.ingredients && d.ingredients.length) {
+                    parts.push(
+                        '<div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4">' +
+                            '<h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-900 mb-2">Thành phần & Hàm lượng</h4>' +
+                            '<div class="overflow-x-auto"><table class="w-full text-xs sm:text-sm"><thead><tr class="text-left text-sky-800 border-b border-sky-200"><th class="py-1.5 pr-3">Hoạt chất</th><th class="py-1.5">Hàm lượng</th></tr></thead><tbody>' +
+                            d.ingredients.map(function (i) {
+                                return '<tr class="border-b border-sky-100 last:border-0"><td class="py-1.5 pr-3 font-semibold text-slate-900">' + escapeHtml(i.name) + '</td><td class="py-1.5 font-bold text-sky-700">' + escapeHtml(i.strength || '—') + '</td></tr>';
+                            }).join('') +
+                            '</tbody></table></div>' +
+                        '</div>'
+                    );
+                }
+                if (d.indications && d.indications.length) {
+                    parts.push(
+                        '<div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">' +
+                            '<h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-2">Chỉ định ↔ Liều dùng</h4>' +
+                            '<div class="overflow-x-auto"><table class="w-full text-xs sm:text-sm"><thead><tr class="text-left text-emerald-800 border-b border-emerald-200"><th class="py-1.5 pr-3">Chỉ định</th><th class="py-1.5">Liều dùng</th></tr></thead><tbody>' +
+                            d.indications.map(function (i) {
+                                return '<tr class="border-b border-emerald-100 last:border-0"><td class="py-1.5 pr-3 font-semibold text-slate-900">' + escapeHtml(i.indication) + '</td><td class="py-1.5 text-slate-700">' + escapeHtml(i.dose) + '</td></tr>';
+                            }).join('') +
+                            '</tbody></table></div>' +
+                        '</div>'
+                    );
+                }
+                if (d.contraindications) {
+                    parts.push(
+                        '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">' +
+                            '<h4 class="text-xs font-extrabold uppercase tracking-wider text-rose-800 mb-1">Chống chỉ định</h4>' +
+                            '<p class="text-rose-900 leading-relaxed">' + escapeHtml(d.contraindications) + '</p>' +
+                        '</div>'
+                    );
+                }
+                if (d.precautions && d.precautions.length) {
+                    parts.push(
+                        '<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">' +
+                            '<h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-900 mb-2">Thận trọng</h4>' +
+                            '<ul class="space-y-1.5">' +
+                            d.precautions.map(function (p) {
+                                var label = (p.target === 'Khác' && p.customTarget) ? p.customTarget : p.target;
+                                return '<li class="text-xs sm:text-sm text-amber-950"><span class="font-bold bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-lg mr-1.5">' + escapeHtml(label) + '</span>' + escapeHtml(p.note || '') + '</li>';
+                            }).join('') +
+                            '</ul>' +
+                        '</div>'
+                    );
+                }
+                if (d.interactions) {
+                    parts.push(
+                        '<div class="bg-white border border-slate-200 rounded-2xl p-4">' +
+                            '<h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Tương tác thuốc</h4>' +
+                            '<div class="text-slate-700 leading-relaxed">' + sanitizeRichHtml(d.interactions) + '</div>' +
+                        '</div>'
+                    );
+                }
+                if (d.sideEffects) {
+                    parts.push(
+                        '<div class="bg-white border border-slate-200 rounded-2xl p-4">' +
+                            '<h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Tác dụng phụ nổi bật</h4>' +
+                            '<p class="text-slate-700 leading-relaxed">' + escapeHtml(d.sideEffects) + '</p>' +
+                        '</div>'
+                    );
+                }
+                if (d.clinicalNotes) {
+                    parts.push(
+                        '<div class="bg-sky-50 border border-sky-200 rounded-2xl p-4">' +
+                            '<h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-900 mb-1">Lưu ý sử dụng trên lâm sàng</h4>' +
+                            '<p class="text-sky-950 leading-relaxed whitespace-pre-line">' + escapeHtml(d.clinicalNotes) + '</p>' +
+                        '</div>'
+                    );
+                }
+                if (d.mechanismText || (d.mechanismDiagram && d.mechanismDiagram.nodes && d.mechanismDiagram.nodes.length)) {
+                    parts.push(
+                        '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">' +
+                            '<h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Cơ chế tác dụng</h4>' +
+                            (d.mechanismText ? '<p class="text-slate-700 leading-relaxed">' + escapeHtml(d.mechanismText) + '</p>' : '') +
+                            ((d.mechanismDiagram && d.mechanismDiagram.nodes && d.mechanismDiagram.nodes.length)
+                                ? '<div class="bg-white border border-slate-200 rounded-xl overflow-hidden"><svg id="detailSvg" viewBox="0 0 700 260" class="w-full h-[210px]"></svg></div>'
+                                : '') +
+                        '</div>'
+                    );
+                }
+
+                document.getElementById('detailBody').innerHTML = parts.join('') || '<p class="text-slate-400 italic">Chưa có thông tin chi tiết.</p>';
+                var detailSvg = document.getElementById('detailSvg');
+                if (detailSvg) renderSvgDiagram(detailSvg, d.mechanismDiagram, false);
+
+                document.getElementById('detailModal').classList.remove('hidden');
+            }
+
+            // =====================================================
+            // FORM MODAL: DYNAMIC ROWS
+            // =====================================================
+            function updateCategoryPlaceholders() {
+                var rows = document.querySelectorAll('#categoriesContainer .cat-row');
+                rows.forEach(function (row, idx) {
+                    var label = row.querySelector('.cat-label');
+                    var inp = row.querySelector('.cat-input');
+                    if (label) label.textContent = 'Phân loại ' + (idx + 1);
+                    if (inp) {
+                        if (idx === 0) inp.placeholder = 'VD: Kháng sinh';
+                        else if (idx === 1) inp.placeholder = 'VD: Beta-lactam';
+                        else inp.placeholder = 'Nhập phân loại bổ sung...';
+                    }
+                });
+            }
+
+            function addCategoryRow(val) {
+                var container = document.getElementById('categoriesContainer');
+                var row = document.createElement('div');
+                row.className = 'cat-row flex items-center gap-2';
+                row.innerHTML =
+                    '<span class="cat-label text-xs font-semibold text-teal-800 w-24 shrink-0"></span>' +
+                    '<input type="text" class="cat-input flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30" value="' + escapeHtml(val || '') + '">' +
+                    '<button type="button" class="rm-cat-btn w-8 h-8 flex items-center justify-center rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-base font-bold shrink-0" title="Xóa dòng">×</button>';
+                row.querySelector('.rm-cat-btn').addEventListener('click', function () {
+                    var count = container.querySelectorAll('.cat-row').length;
+                    if (count <= 2) {
+                        row.querySelector('.cat-input').value = '';
+                        showToast('Đã xóa nội dung (giữ tối thiểu 2 ô phân loại).');
+                    } else {
+                        row.remove();
+                        updateCategoryPlaceholders();
+                    }
+                });
+                container.appendChild(row);
+                updateCategoryPlaceholders();
+            }
+
+            function addIngredientRow(name, strength) {
+                var container = document.getElementById('ingredientsContainer');
+                var row = document.createElement('div');
+                row.className = 'ing-row flex flex-col sm:flex-row gap-2 items-stretch sm:items-center';
+                row.innerHTML =
+                    '<input type="text" class="ing-name flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm" placeholder="Hoạt chất (VD: Amoxicillin)" value="' + escapeHtml(name || '') + '">' +
+                    '<input type="text" class="ing-strength sm:w-40 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm" placeholder="Hàm lượng (VD: 875 mg)" value="' + escapeHtml(strength || '') + '">' +
+                    '<button type="button" class="rm-row-btn px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold shrink-0">Xóa</button>';
+                row.querySelector('.rm-row-btn').addEventListener('click', function () { row.remove(); });
+                container.appendChild(row);
+            }
+
+            function addIndicationRow(indication, dose) {
+                var container = document.getElementById('indicationsContainer');
+                var row = document.createElement('div');
+                row.className = 'ind-row flex flex-col sm:flex-row gap-2 items-stretch sm:items-center';
+                row.innerHTML =
+                    '<input type="text" class="ind-text flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm" placeholder="Chỉ định / Bệnh" value="' + escapeHtml(indication || '') + '">' +
+                    '<input type="text" class="ind-dose flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm" placeholder="Liều dùng tương ứng" value="' + escapeHtml(dose || '') + '">' +
+                    '<button type="button" class="rm-row-btn px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold shrink-0">Xóa</button>';
+                row.querySelector('.rm-row-btn').addEventListener('click', function () { row.remove(); });
+                container.appendChild(row);
+            }
+
+            function addPrecautionRow(target, customTarget, note) {
+                var container = document.getElementById('precautionsContainer');
+                var row = document.createElement('div');
+                row.className = 'prec-row flex flex-col sm:flex-row gap-2 items-stretch sm:items-center';
+                var opts = PRECAUTION_TARGETS.map(function (t) {
+                    return '<option value="' + escapeHtml(t) + '"' + (t === (target || 'Phụ nữ có thai') ? ' selected' : '') + '>' + escapeHtml(t) + '</option>';
+                }).join('');
+                row.innerHTML =
+                    '<select class="prec-target sm:w-44 px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm">' + opts + '</select>' +
+                    '<input type="text" class="prec-custom sm:w-40 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm ' + (target === 'Khác' ? '' : 'hidden') + '" placeholder="Nhập đối tượng khác" value="' + escapeHtml(customTarget || '') + '">' +
+                    '<input type="text" class="prec-note flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm" placeholder="Lưu ý / hướng dẫn thận trọng" value="' + escapeHtml(note || '') + '">' +
+                    '<button type="button" class="rm-row-btn px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold shrink-0">Xóa</button>';
+                var sel = row.querySelector('.prec-target');
+                var customInput = row.querySelector('.prec-custom');
+                sel.addEventListener('change', function () {
+                    customInput.classList.toggle('hidden', sel.value !== 'Khác');
+                });
+                row.querySelector('.rm-row-btn').addEventListener('click', function () { row.remove(); });
+                container.appendChild(row);
+            }
+
+            function refreshEditorDiagram() {
+                var svgEl = document.getElementById('editorSvg');
+                renderSvgDiagram(svgEl, formDiagram, true);
+                var fromSel = document.getElementById('edgeFromSelect');
+                var toSel = document.getElementById('edgeToSelect');
+                var opts = formDiagram.nodes.map(function (n) {
+                    return '<option value="' + escapeHtml(n.id) + '">' + escapeHtml(n.label) + '</option>';
+                }).join('');
+                fromSel.innerHTML = opts || '<option value="">(Trống)</option>';
+                toSel.innerHTML = opts || '<option value="">(Trống)</option>';
+            }
+
+            function openFormModal(editId) {
+                document.getElementById('drugForm').reset();
+                document.getElementById('categoriesContainer').innerHTML = '';
+                document.getElementById('ingredientsContainer').innerHTML = '';
+                document.getElementById('indicationsContainer').innerHTML = '';
+                document.getElementById('precautionsContainer').innerHTML = '';
+                document.getElementById('formInteractions').innerHTML = '';
+                selectedNodeId = null;
+
+                if (editId) {
+                    var d = drugs.find(function (x) { return x.id === editId; });
+                    if (!d) return;
+                    document.getElementById('formDrugId').value = d.id;
+                    document.getElementById('formTitle').textContent = 'Chỉnh sửa: ' + d.brandName;
+                    document.getElementById('formBrandName').value = d.brandName || '';
+
+                    var cats = Array.isArray(d.categories) ? d.categories.slice() : [];
+                    while (cats.length < 2) cats.push('');
+                    cats.forEach(function (c) { addCategoryRow(c); });
+
+                    (d.ingredients || []).forEach(function (i) { addIngredientRow(i.name, i.strength); });
+                    if (!d.ingredients || !d.ingredients.length) addIngredientRow('', '');
+
+                    document.getElementById('formDosageForm').value = d.dosageForm || '';
+                    document.getElementById('formManufacturer').value = d.manufacturer || '';
+                    document.getElementById('formHalfLife').value = d.halfLife || '';
+
+                    (d.indications || []).forEach(function (i) { addIndicationRow(i.indication, i.dose); });
+                    if (!d.indications || !d.indications.length) addIndicationRow('', '');
+
+                    document.getElementById('formContraindications').value = d.contraindications || '';
+                    (d.precautions || []).forEach(function (p) { addPrecautionRow(p.target, p.customTarget, p.note); });
+                    document.getElementById('formInteractions').innerHTML = sanitizeRichHtml(d.interactions || '');
+                    document.getElementById('formSideEffects').value = d.sideEffects || '';
+                    document.getElementById('formClinicalNotes').value = d.clinicalNotes || '';
+                    document.getElementById('formMechanismText').value = d.mechanismText || '';
+                    formDiagram = d.mechanismDiagram
+                        ? JSON.parse(JSON.stringify(d.mechanismDiagram))
+                        : { nodes: [], edges: [] };
+                } else {
+                    document.getElementById('formDrugId').value = '';
+                    document.getElementById('formTitle').textContent = 'Thêm thuốc mới';
+                    addCategoryRow('');
+                    addCategoryRow('');
+                    addIngredientRow('', '');
+                    addIndicationRow('', '');
+                    formDiagram = { nodes: [], edges: [] };
+                }
+                refreshEditorDiagram();
+                document.getElementById('formModal').classList.remove('hidden');
+            }
+
+            // =====================================================
+            // FLASHCARD 3D TAB
+            // =====================================================
+            function initFlashcards() {
+                fcDeck = drugs.slice();
+                fcIndex = 0;
+                renderFlashcard();
+            }
+
+            function renderFlashcard() {
+                var empty = document.getElementById('fcEmpty');
+                var stage = document.getElementById('fcStage');
+                var card = document.getElementById('fcCard');
+                card.classList.remove('flipped');
+
+                if (!fcDeck.length) {
+                    empty.classList.remove('hidden');
+                    stage.classList.add('hidden');
+                    document.getElementById('fcCounter').textContent = '0 / 0';
+                    return;
+                }
+                empty.classList.add('hidden');
+                stage.classList.remove('hidden');
+
+                var d = fcDeck[fcIndex];
+                document.getElementById('fcCounter').textContent = (fcIndex + 1) + ' / ' + fcDeck.length;
+                document.getElementById('fcFrontCategories').innerHTML = (d.categories || []).map(function (c) {
+                    return '<span class="text-xs font-bold px-3 py-1 rounded-full bg-teal-100 text-teal-800 border border-teal-200">' + escapeHtml(c) + '</span>';
+                }).join('');
+                document.getElementById('fcFrontBrand').textContent = d.brandName;
+                document.getElementById('fcFrontForm').textContent = d.dosageForm || 'Chưa cập nhật dạng bào chế';
+
+                document.getElementById('fcBackBrand').textContent = d.brandName;
+                document.getElementById('fcBackIngredients').textContent = formatIngredientsLine(d);
+                document.getElementById('fcBackHalfLife').textContent = d.halfLife ? ('t1/2: ' + d.halfLife) : 't1/2: —';
+
+                var bodyParts = [];
+                if (d.indications && d.indications.length) {
+                    bodyParts.push('<div class="bg-white/10 rounded-xl p-2.5"><p class="text-[10px] font-bold uppercase text-emerald-300 mb-1">Chỉ định & Liều dùng</p>' +
+                        d.indications.map(function (i) {
+                            return '<p class="text-slate-100">• <b>' + escapeHtml(i.indication) + ':</b> ' + escapeHtml(i.dose) + '</p>';
+                        }).join('') + '</div>');
+                }
+                if (d.contraindications) {
+                    bodyParts.push('<div class="bg-rose-500/20 border border-rose-400/30 rounded-xl p-2.5"><p class="text-[10px] font-bold uppercase text-rose-300 mb-0.5">Chống chỉ định</p><p>' + escapeHtml(d.contraindications) + '</p></div>');
+                }
+                if (d.precautions && d.precautions.length) {
+                    bodyParts.push('<div class="bg-amber-500/15 border border-amber-400/30 rounded-xl p-2.5"><p class="text-[10px] font-bold uppercase text-amber-300 mb-0.5">Thận trọng</p>' +
+                        d.precautions.map(function (p) {
+                            var label = (p.target === 'Khác' && p.customTarget) ? p.customTarget : p.target;
+                            return '<p>• <b>' + escapeHtml(label) + ':</b> ' + escapeHtml(p.note || '') + '</p>';
+                        }).join('') + '</div>');
+                }
+                if (d.interactions) {
+                    bodyParts.push('<div class="bg-white/10 rounded-xl p-2.5"><p class="text-[10px] font-bold uppercase text-sky-300 mb-0.5">Tương tác</p><div>' + sanitizeRichHtml(d.interactions) + '</div></div>');
+                }
+                if (d.clinicalNotes) {
+                    bodyParts.push('<div class="bg-sky-500/20 border border-sky-400/30 rounded-xl p-2.5"><p class="text-[10px] font-bold uppercase text-sky-200 mb-0.5">Lưu ý lâm sàng</p><p>' + escapeHtml(d.clinicalNotes) + '</p></div>');
+                }
+                if (d.mechanismText) {
+                    bodyParts.push('<div class="bg-white/10 rounded-xl p-2.5"><p class="text-[10px] font-bold uppercase text-teal-300 mb-0.5">Cơ chế</p><p>' + escapeHtml(d.mechanismText) + '</p></div>');
+                }
+                if (d.mechanismDiagram && d.mechanismDiagram.nodes && d.mechanismDiagram.nodes.length) {
+                    bodyParts.push('<div class="bg-white rounded-xl overflow-hidden"><svg id="fcBackSvg" viewBox="0 0 700 260" class="w-full h-[145px]"></svg></div>');
+                }
+                document.getElementById('fcBackBody').innerHTML = bodyParts.join('');
+                var fcSvg = document.getElementById('fcBackSvg');
+                if (fcSvg) renderSvgDiagram(fcSvg, d.mechanismDiagram, false);
+            }
+
+            // =====================================================
+            // QUIZ TAB
+            // =====================================================
+            function shuffleArr(arr) {
+                var a = arr.slice();
+                for (var i = a.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var tmp = a[i];
+                    a[i] = a[j];
+                    a[j] = tmp;
+                }
+                return a;
+            }
+
+            function initQuiz() {
+                quizQuestions = [];
+                quizIndex = 0;
+                quizScore = 0;
+                quizAnswered = false;
+
+                if (drugs.length < 2) {
+                    document.getElementById('quizQuestion').textContent = 'Cần ít nhất 2 thuốc trong danh sách để tạo câu hỏi trắc nghiệm.';
+                    document.getElementById('quizOptions').innerHTML = '';
+                    document.getElementById('quizFeedback').classList.add('hidden');
+                    document.getElementById('btnQuizNext').classList.add('hidden');
+                    document.getElementById('quizScoreBadge').textContent = 'Điểm: 0 / 0';
+                    return;
+                }
+
+                shuffleArr(drugs).forEach(function (d, idx) {
+                    var qType = idx % 4;
+                    var others = shuffleArr(drugs.filter(function (x) { return x.id !== d.id; })).slice(0, 3);
+                    if (qType === 0) {
+                        var correctIng = formatIngredientsLine(d);
+                        var opts = shuffleArr([correctIng].concat(others.map(formatIngredientsLine)));
+                        quizQuestions.push({
+                            type: 'Hoạt chất & Hàm lượng',
+                            question: 'Hoạt chất và hàm lượng của biệt dược "' + d.brandName + '" là gì?',
+                            options: opts,
+                            answer: correctIng,
+                            explanation: d.brandName + ' chứa ' + correctIng + '.'
+                        });
+                    } else if (qType === 1 && d.categories && d.categories.length) {
+                        var correctCat = d.categories.join(' • ');
+                        var catOpts = shuffleArr([correctCat].concat(others.map(function (o) {
+                            return (o.categories && o.categories.length) ? o.categories.join(' • ') : 'Chưa phân loại';
+                        })));
+                        quizQuestions.push({
+                            type: 'Phân loại',
+                            question: 'Biệt dược "' + d.brandName + '" thuộc phân loại nào sau đây?',
+                            options: catOpts,
+                            answer: correctCat,
+                            explanation: d.brandName + ' được phân loại vào: ' + correctCat + '.'
+                        });
+                    } else if (qType === 2 && d.contraindications) {
+                        var correctBrand = d.brandName;
+                        var bOpts = shuffleArr([correctBrand].concat(others.map(function (o) { return o.brandName; })));
+                        quizQuestions.push({
+                            type: 'Chống chỉ định',
+                            question: 'Chống chỉ định "' + d.contraindications + '" là đặc trưng của thuốc nào?',
+                            options: bOpts,
+                            answer: correctBrand,
+                            explanation: 'Đáp án đúng là ' + correctBrand + ' (' + formatIngredientsLine(d) + ').'
+                        });
+                    } else if (d.indications && d.indications.length) {
+                        var ind = d.indications[0];
+                        var cBrand = d.brandName;
+                        var indOpts = shuffleArr([cBrand].concat(others.map(function (o) { return o.brandName; })));
+                        quizQuestions.push({
+                            type: 'Chỉ định & Liều dùng',
+                            question: 'Thuốc nào thường dùng cho chỉ định "' + ind.indication + '" với liều "' + ind.dose + '"?',
+                            options: indOpts,
+                            answer: cBrand,
+                            explanation: 'Đáp án đúng là ' + cBrand + ' (' + formatIngredientsLine(d) + ').'
+                        });
+                    }
+                });
+
+                renderQuizQuestion();
+            }
+
+            function renderQuizQuestion() {
+                document.getElementById('quizScoreBadge').textContent = 'Điểm: ' + quizScore + ' / ' + quizQuestions.length;
+                if (quizIndex >= quizQuestions.length) {
+                    document.getElementById('quizTypeBadge').textContent = 'Hoàn thành';
+                    document.getElementById('quizProgressText').textContent = '';
+                    document.getElementById('quizQuestion').textContent = 'Bạn đã hoàn thành bài luyện tập với ' + quizScore + ' / ' + quizQuestions.length + ' câu đúng!';
+                    document.getElementById('quizOptions').innerHTML = '';
+                    document.getElementById('quizFeedback').classList.add('hidden');
+                    document.getElementById('btnQuizNext').classList.add('hidden');
+                    return;
+                }
+
+                quizAnswered = false;
+                var q = quizQuestions[quizIndex];
+                document.getElementById('quizTypeBadge').textContent = q.type;
+                document.getElementById('quizProgressText').textContent = 'Câu ' + (quizIndex + 1) + ' / ' + quizQuestions.length;
+                document.getElementById('quizQuestion').textContent = q.question;
+                document.getElementById('quizFeedback').classList.add('hidden');
+                document.getElementById('btnQuizNext').classList.add('hidden');
+
+                var optsEl = document.getElementById('quizOptions');
+                optsEl.innerHTML = q.options.map(function (opt, i) {
+                    return '<button type="button" data-opt-idx="' + i + '" class="quiz-opt text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-sm font-medium text-slate-800 transition-colors">' +
+                        escapeHtml(opt) + '</button>';
+                }).join('');
+
+                optsEl.querySelectorAll('.quiz-opt').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        if (quizAnswered) return;
+                        quizAnswered = true;
+                        var chosen = q.options[parseInt(btn.getAttribute('data-opt-idx'), 10)];
+                        var isCorrect = chosen === q.answer;
+                        if (isCorrect) quizScore++;
+                        document.getElementById('quizScoreBadge').textContent = 'Điểm: ' + quizScore + ' / ' + quizQuestions.length;
+
+                        optsEl.querySelectorAll('.quiz-opt').forEach(function (b) {
+                            var val = q.options[parseInt(b.getAttribute('data-opt-idx'), 10)];
+                            b.disabled = true;
+                            if (val === q.answer) {
+                                b.className = 'quiz-opt text-left px-4 py-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-sm font-bold text-emerald-900';
+                            } else if (val === chosen && !isCorrect) {
+                                b.className = 'quiz-opt text-left px-4 py-3 rounded-xl border-2 border-rose-500 bg-rose-50 text-sm font-bold text-rose-900';
+                            } else {
+                                b.className = 'quiz-opt text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-400';
+                            }
+                        });
+
+                        var fb = document.getElementById('quizFeedback');
+                        fb.textContent = (isCorrect ? 'Chính xác! ' : 'Chưa đúng. ') + q.explanation;
+                        fb.className = 'rounded-xl p-3.5 text-xs sm:text-sm border font-medium ' +
+                            (isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800');
+                        fb.classList.remove('hidden');
+                        document.getElementById('btnQuizNext').classList.remove('hidden');
+                    });
+                });
+            }
+
+            // =====================================================
+            // EVENT BINDINGS
+            // =====================================================
+            document.addEventListener('DOMContentLoaded', function () {
+                loadData();
+                renderFilterControls();
+                renderDrugGrid();
+
+                // Tabs
+                document.querySelectorAll('.tab-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        switchTab(btn.getAttribute('data-tab'));
+                    });
+                });
+
+                // Header actions
+                document.getElementById('btnAddDrug').addEventListener('click', function () { openFormModal(null); });
+                document.getElementById('btnExportJson').addEventListener('click', function () {
+                    var blob = new Blob([JSON.stringify(drugs, null, 2)], { type: 'application/json' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'so-tay-biet-duoc.json';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    showToast('Đã xuất file JSON!');
+                });
+                document.getElementById('inputImportJson').addEventListener('change', function (e) {
+                    var file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    var reader = new FileReader();
+                    reader.onload = function () {
+                        try {
+                            var parsed = JSON.parse(String(reader.result));
+                            if (!Array.isArray(parsed)) throw new Error('Invalid JSON');
+                            drugs = parsed.map(normalizeDrug);
+                            saveData();
+                            renderFilterControls();
+                            renderDrugGrid();
+                            showToast('Đã nhập ' + drugs.length + ' thuốc!');
+                        } catch (err) {
+                            showToast('File JSON không hợp lệ.');
+                        }
+                    };
+                    reader.readAsText(file);
+                    e.target.value = '';
+                });
+
+                // Lookup filters
+                document.getElementById('searchInput').addEventListener('input', renderDrugGrid);
+                document.getElementById('btnClearSearch').addEventListener('click', function () {
+                    document.getElementById('searchInput').value = '';
+                    renderDrugGrid();
+                });
+                document.getElementById('filterCategory').addEventListener('change', function (e) {
+                    filterCategory = e.target.value;
+                    renderFilterControls();
+                    renderDrugGrid();
+                });
+                document.getElementById('btnResetFilters').addEventListener('click', function () {
+                    filterCategory = '';
+                    document.getElementById('searchInput').value = '';
+                    renderFilterControls();
+                    renderDrugGrid();
+                });
+
+                // Detail modal
+                document.getElementById('btnCloseDetail').addEventListener('click', function () {
+                    document.getElementById('detailModal').classList.add('hidden');
+                });
+                document.getElementById('btnDetailCloseFooter').addEventListener('click', function () {
+                    document.getElementById('detailModal').classList.add('hidden');
+                });
+                document.getElementById('btnDetailEdit').addEventListener('click', function () {
+                    document.getElementById('detailModal').classList.add('hidden');
+                    if (currentDetailId) openFormModal(currentDetailId);
+                });
+
+                // Form modal
+                document.getElementById('btnCloseForm').addEventListener('click', function () {
+                    document.getElementById('formModal').classList.add('hidden');
+                });
+                document.getElementById('btnCancelForm').addEventListener('click', function () {
+                    document.getElementById('formModal').classList.add('hidden');
+                });
+                document.getElementById('btnAddCategory').addEventListener('click', function () { addCategoryRow(''); });
+                document.getElementById('btnAddIngredient').addEventListener('click', function () { addIngredientRow('', ''); });
+                document.getElementById('btnAddIndication').addEventListener('click', function () { addIndicationRow('', ''); });
+                document.getElementById('btnAddPrecaution').addEventListener('click', function () { addPrecautionRow('Phụ nữ có thai', '', ''); });
+
+                // Rich text bold button + Ctrl+B
+                document.getElementById('btnBoldSelection').addEventListener('click', function () {
+                    var ed = document.getElementById('formInteractions');
+                    ed.focus();
+                    document.execCommand('bold', false, null);
+                });
+                document.getElementById('formInteractions').addEventListener('keydown', function (e) {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+                        e.preventDefault();
+                        document.execCommand('bold', false, null);
+                    }
+                });
+                document.getElementById('formInteractions').addEventListener('paste', function (e) {
+                    e.preventDefault();
+                    var html = (e.clipboardData || window.clipboardData).getData('text/html');
+                    var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+                    document.execCommand('insertHTML', false, html ? sanitizeRichHtml(html) : escapeHtml(text));
+                });
+
+                // Diagram editor controls
+                document.getElementById('btnAddNode').addEventListener('click', function () {
+                    var inp = document.getElementById('nodeLabelInput');
+                    var label = inp.value.trim() || ('Khối ' + (formDiagram.nodes.length + 1));
+                    var color = document.getElementById('nodeColorInput').value;
+                    var id = 'n_' + Date.now() + '_' + Math.floor(Math.random() * 100);
+                    var x = 110 + ((formDiagram.nodes.length * 145) % 500);
+                    var y = formDiagram.nodes.length % 2 === 0 ? 85 : 175;
+                    formDiagram.nodes.push({ id: id, label: label, x: x, y: y, color: color });
+                    selectedNodeId = id;
+                    inp.value = '';
+                    refreshEditorDiagram();
+                });
+                document.getElementById('btnRenameSelectedNode').addEventListener('click', function () {
+                    if (!selectedNodeId) {
+                        showToast('Hãy bấm chọn một khối hộp trên sơ đồ trước.');
+                        return;
+                    }
+                    var node = formDiagram.nodes.find(function (n) { return n.id === selectedNodeId; });
+                    if (!node) return;
+                    var newLabel = document.getElementById('nodeLabelInput').value.trim();
+                    var newColor = document.getElementById('nodeColorInput').value;
+                    if (newLabel) node.label = newLabel;
+                    node.color = newColor;
+                    refreshEditorDiagram();
+                });
+                document.getElementById('btnDeleteSelectedNode').addEventListener('click', function () {
+                    if (!selectedNodeId) return;
+                    formDiagram.nodes = formDiagram.nodes.filter(function (n) { return n.id !== selectedNodeId; });
+                    formDiagram.edges = formDiagram.edges.filter(function (e) { return e.from !== selectedNodeId && e.to !== selectedNodeId; });
+                    selectedNodeId = null;
+                    refreshEditorDiagram();
+                });
+                document.getElementById('btnClearDiagram').addEventListener('click', function () {
+                    formDiagram = { nodes: [], edges: [] };
+                    selectedNodeId = null;
+                    refreshEditorDiagram();
+                });
+                document.getElementById('btnAddEdge').addEventListener('click', function () {
+                    var from = document.getElementById('edgeFromSelect').value;
+                    var to = document.getElementById('edgeToSelect').value;
+                    var type = document.getElementById('edgeTypeSelect').value;
+                    var label = document.getElementById('edgeLabelInput').value.trim();
+                    if (!from || !to || from === to) return;
+                    formDiagram.edges.push({ id: 'e_' + Date.now(), from: from, to: to, type: type, label: label });
+                    document.getElementById('edgeLabelInput').value = '';
+                    refreshEditorDiagram();
+                });
+
+                // SVG drag-and-drop (mouse & touch)
+                var editorSvg = document.getElementById('editorSvg');
+                function getSvgPoint(evt) {
+                    var rect = editorSvg.getBoundingClientRect();
+                    var clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+                    var clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+                    return {
+                        x: (clientX - rect.left) * (700 / rect.width),
+                        y: (clientY - rect.top) * (260 / rect.height)
+                    };
+                }
+                function startDrag(evt) {
+                    var nodeEl = evt.target.closest ? evt.target.closest('.svg-node') : null;
+                    if (!nodeEl) return;
+                    var id = nodeEl.getAttribute('data-node-id');
+                    var node = formDiagram.nodes.find(function (n) { return n.id === id; });
+                    if (!node) return;
+                    selectedNodeId = id;
+                    dragNodeId = id;
+                    document.getElementById('nodeLabelInput').value = node.label;
+                    document.getElementById('nodeColorInput').value = node.color || '#0d9488';
+                    var pt = getSvgPoint(evt);
+                    dragOffsetX = pt.x - node.x;
+                    dragOffsetY = pt.y - node.y;
+                    refreshEditorDiagram();
+                }
+                function moveDrag(evt) {
+                    if (!dragNodeId) return;
+                    var node = formDiagram.nodes.find(function (n) { return n.id === dragNodeId; });
+                    if (!node) return;
+                    if (evt.cancelable) evt.preventDefault();
+                    var pt = getSvgPoint(evt);
+                    node.x = Math.max(70, Math.min(630, Math.round(pt.x - dragOffsetX)));
+                    node.y = Math.max(28, Math.min(232, Math.round(pt.y - dragOffsetY)));
+                    renderSvgDiagram(editorSvg, formDiagram, true);
+                }
+                function endDrag() {
+                    dragNodeId = null;
+                }
+                editorSvg.addEventListener('mousedown', startDrag);
+                editorSvg.addEventListener('mousemove', moveDrag);
+                window.addEventListener('mouseup', endDrag);
+                editorSvg.addEventListener('touchstart', startDrag, { passive: true });
+                editorSvg.addEventListener('touchmove', moveDrag, { passive: false });
+                window.addEventListener('touchend', endDrag);
+
+                // Save drug form
+                document.getElementById('drugForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var brandName = document.getElementById('formBrandName').value.trim();
+                    if (!brandName) {
+                        showToast('Vui lòng nhập Tên biệt dược.');
+                        return;
+                    }
+
+                    var categories = [];
+                    document.querySelectorAll('#categoriesContainer .cat-input').forEach(function (inp) {
+                        var v = inp.value.trim();
+                        if (v && categories.indexOf(v) === -1) categories.push(v);
+                    });
+
+                    var ingredients = [];
+                    document.querySelectorAll('#ingredientsContainer .ing-row').forEach(function (row) {
+                        var name = row.querySelector('.ing-name').value.trim();
+                        var strength = row.querySelector('.ing-strength').value.trim();
+                        if (name || strength) ingredients.push({ name: name, strength: strength });
+                    });
+
+                    var indications = [];
+                    document.querySelectorAll('#indicationsContainer .ind-row').forEach(function (row) {
+                        var indication = row.querySelector('.ind-text').value.trim();
+                        var dose = row.querySelector('.ind-dose').value.trim();
+                        if (indication || dose) indications.push({ indication: indication, dose: dose });
+                    });
+
+                    var precautions = [];
+                    document.querySelectorAll('#precautionsContainer .prec-row').forEach(function (row) {
+                        var target = row.querySelector('.prec-target').value;
+                        var customTarget = row.querySelector('.prec-custom').value.trim();
+                        var note = row.querySelector('.prec-note').value.trim();
+                        if (target || note) precautions.push({ target: target, customTarget: customTarget, note: note });
+                    });
+
+                    var existingId = document.getElementById('formDrugId').value;
+                    var obj = {
+                        id: existingId || ('drug_' + Date.now()),
+                        brandName: brandName,
+                        categories: categories,
+                        ingredients: ingredients,
+                        dosageForm: document.getElementById('formDosageForm').value.trim(),
+                        manufacturer: document.getElementById('formManufacturer').value.trim(),
+                        indications: indications,
+                        contraindications: document.getElementById('formContraindications').value.trim(),
+                        precautions: precautions,
+                        interactions: sanitizeRichHtml(document.getElementById('formInteractions').innerHTML),
+                        sideEffects: document.getElementById('formSideEffects').value.trim(),
+                        clinicalNotes: document.getElementById('formClinicalNotes').value.trim(),
+                        halfLife: document.getElementById('formHalfLife').value.trim(),
+                        updatedAt: getFormattedNowVN(),
+                        mechanismText: document.getElementById('formMechanismText').value.trim(),
+                        mechanismDiagram: JSON.parse(JSON.stringify(formDiagram))
+                    };
+
+                    if (existingId) {
+                        var idx = drugs.findIndex(function (x) { return x.id === existingId; });
+                        if (idx !== -1) drugs[idx] = obj;
+                        showToast('Đã cập nhật ' + obj.brandName);
+                    } else {
+                        drugs.unshift(obj);
+                        showToast('Đã thêm ' + obj.brandName);
+                    }
+
+                    saveData();
+                    document.getElementById('formModal').classList.add('hidden');
+                    renderFilterControls();
+                    renderDrugGrid();
+                });
+
+                // Flashcard events
+                document.getElementById('fcCard').addEventListener('click', function () {
+                    this.classList.toggle('flipped');
+                });
+                document.getElementById('btnFcPrev').addEventListener('click', function () {
+                    if (!fcDeck.length) return;
+                    fcIndex = (fcIndex - 1 + fcDeck.length) % fcDeck.length;
+                    renderFlashcard();
+                });
+                document.getElementById('btnFcNext').addEventListener('click', function () {
+                    if (!fcDeck.length) return;
+                    fcIndex = (fcIndex + 1) % fcDeck.length;
+                    renderFlashcard();
+                });
+                document.getElementById('btnFcShuffle').addEventListener('click', function () {
+                    fcDeck = shuffleArr(fcDeck);
+                    fcIndex = 0;
+                    renderFlashcard();
+                    showToast('Đã trộn ngẫu nhiên bộ thẻ!');
+                });
+                document.getElementById('btnFcMastered').addEventListener('click', function () {
+                    if (!fcDeck.length) return;
+                    progress[fcDeck[fcIndex].id] = 'mastered';
+                    saveData();
+                    renderDrugGrid();
+                    fcIndex = (fcIndex + 1) % fcDeck.length;
+                    renderFlashcard();
+                    showToast('Đã đánh dấu: Đã thuộc ✓');
+                });
+                document.getElementById('btnFcReview').addEventListener('click', function () {
+                    if (!fcDeck.length) return;
+                    progress[fcDeck[fcIndex].id] = 'review';
+                    saveData();
+                    renderDrugGrid();
+                    fcIndex = (fcIndex + 1) % fcDeck.length;
+                    renderFlashcard();
+                    showToast('Đã đánh dấu: Cần xem lại');
+                });
+
+                // Quiz events
+                document.getElementById('btnQuizNext').addEventListener('click', function () {
+                    quizIndex++;
+                    renderQuizQuestion();
+                });
+                document.getElementById('btnQuizRestart').addEventListener('click', initQuiz);
+            });
+        })();
+    </script>
+</body>
+</html>
